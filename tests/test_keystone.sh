@@ -252,7 +252,7 @@ test_cli_basics() {
   rc=0
   out=$(run_in_env "$env_dir" "$KEYSTONE_BIN" --version 2>&1) || rc=$?
   assert_eq "$rc" "0" "--version exits 0"
-  assert_contains "$out" "keystone 1.0.0" "--version prints version"
+  assert_contains "$out" "keystone 1.1.0" "--version prints version"
 
   rc=0
   out=$(run_in_env "$env_dir" "$KEYSTONE_BIN" --bogus-flag 2>&1) || rc=$?

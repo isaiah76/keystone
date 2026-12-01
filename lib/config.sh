@@ -2,7 +2,7 @@
 # shellcheck shell=bash
 
 init_defaults() {
-  VERSION="1.0.0"
+  VERSION="1.1.0"
 
   # Overridable system paths (useful for testing)
   SYSTEM_CONFIG_FILE="${SYSTEM_CONFIG_FILE:-/etc/keystone.conf}"

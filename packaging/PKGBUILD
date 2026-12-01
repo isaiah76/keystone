@@ -1,0 +1,34 @@
+# Maintainer: Isaiah <fdscssdccefb@gmail.com>
+pkgname=keystone
+pkgver=1.1.0
+pkgrel=1
+pkgdesc="Modular Arch Linux system update, cleanup, and health check tool"
+arch=('any')
+url="https://github.com/isaiah76/keystone"
+license=('GPL-3.0-or-later')
+depends=('bash' 'pacman' 'sudo' 'systemd' 'iputils')
+optdepends=(
+  'reflector: mirrorlist ranking on Arch Linux'
+  'pacman-contrib: paccache and pacdiff support'
+  'lsof: detect processes holding pacman database lock'
+  'psmisc: fuser fallback for pacman lock detection'
+  'curl: HTTPS fallback for network checks'
+  'flatpak: Flatpak package updates and cleanup'
+  'paru: AUR helper support'
+  'yay: AUR helper support'
+)
+checkdepends=('bash')
+# Update sha256sums with the value from keystone-v${pkgver}.tar.gz.sha256 before publishing to AUR
+source=("${pkgname}-v${pkgver}.tar.gz::${url}/releases/download/v${pkgver}/${pkgname}-v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+check() {
+  cd "${pkgname}-${pkgver}"
+  make test
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="$pkgdir" PREFIX=/usr install
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

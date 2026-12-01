@@ -1,0 +1,25 @@
+pkgbase = keystone
+	pkgdesc = Modular Arch Linux system update, cleanup, and health check tool
+	pkgver = 1.1.0
+	pkgrel = 1
+	url = https://github.com/isaiah76/keystone
+	arch = any
+	license = GPL-3.0-or-later
+	checkdepends = bash
+	depends = bash
+	depends = pacman
+	depends = sudo
+	depends = systemd
+	depends = iputils
+	optdepends = reflector: mirrorlist ranking on Arch Linux
+	optdepends = pacman-contrib: paccache and pacdiff support
+	optdepends = lsof: detect processes holding pacman database lock
+	optdepends = psmisc: fuser fallback for pacman lock detection
+	optdepends = curl: HTTPS fallback for network checks
+	optdepends = flatpak: Flatpak package updates and cleanup
+	optdepends = paru: AUR helper support
+	optdepends = yay: AUR helper support
+	source = keystone-v1.1.0.tar.gz::https://github.com/isaiah76/keystone/releases/download/v1.1.0/keystone-v1.1.0.tar.gz
+	sha256sums = SKIP
+
+pkgname = keystone
