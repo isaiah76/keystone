@@ -19,15 +19,16 @@ else
   exit 1
 fi
 
-# shellcheck source=../lib/common.sh
+# shellcheck source-path=SCRIPTDIR/..
+# shellcheck source=lib/common.sh
 source "$LIB_DIR/common.sh"
-# shellcheck source=../lib/config.sh
+# shellcheck source=lib/config.sh
 source "$LIB_DIR/config.sh"
-# shellcheck source=../lib/preflight.sh
+# shellcheck source=lib/preflight.sh
 source "$LIB_DIR/preflight.sh"
-# shellcheck source=../lib/updates.sh
+# shellcheck source=lib/updates.sh
 source "$LIB_DIR/updates.sh"
-# shellcheck source=../lib/maintenance.sh
+# shellcheck source=lib/maintenance.sh
 source "$LIB_DIR/maintenance.sh"
 
 usage() {

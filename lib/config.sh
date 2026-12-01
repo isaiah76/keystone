@@ -75,8 +75,10 @@ parse_aur_helpers() {
   raw="${raw//,/ }"
 
   local parsed=()
+  local raw_tokens=()
   local token
-  for token in $raw; do
+  read -r -a raw_tokens <<< "$raw"
+  for token in "${raw_tokens[@]}"; do
     token=$(strip_quotes "$token")
     if [[ -n "$token" ]]; then
       parsed+=("$token")

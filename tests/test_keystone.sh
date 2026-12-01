@@ -290,6 +290,7 @@ REFLECTOR_COUNTRY=\$(touch "$env_dir/pwned")
 EOF
 
   local result=""
+  # shellcheck disable=SC2016
   result=$(run_in_env "$env_dir" bash -c '
     source "$KEYSTONE_LIB_DIR/common.sh"
     source "$KEYSTONE_LIB_DIR/config.sh"
@@ -312,6 +313,7 @@ EOF
   cat >"$env_dir/home/.config/keystone.conf" <<'EOF'
 REFLECTOR_COUNTRY=JP
 EOF
+  # shellcheck disable=SC2016
   result=$(run_in_env "$env_dir" bash -c '
     source "$KEYSTONE_LIB_DIR/common.sh"
     source "$KEYSTONE_LIB_DIR/config.sh"
@@ -388,6 +390,7 @@ test_db_lock() {
   env_dir=$(setup_env "lock_stale_int")
   touch "$env_dir/db.lck"
   rc=0
+  # shellcheck disable=SC2016
   out=$(printf "y\n" | run_in_env "$env_dir" bash -c '
     source "$KEYSTONE_LIB_DIR/common.sh"
     source "$KEYSTONE_LIB_DIR/config.sh"
@@ -525,6 +528,7 @@ test_health_helpers() {
   env_dir=$(setup_env "health_helpers")
   rm -rf "$env_dir/modules/6.12.1-arch1-1"
 
+  # shellcheck disable=SC2016
   out=$(run_in_env "$env_dir" env MOCK_INSTALLED_KERNELS="linux linux515" MOCK_AVAILABLE_KERNELS="linux" bash -c '
     source "$KEYSTONE_LIB_DIR/common.sh"
     source "$KEYSTONE_LIB_DIR/config.sh"

@@ -92,8 +92,10 @@ check_db_lock() {
   fi
 
   local pids=()
+  local raw_tokens=()
   local token
-  for token in $raw_pids; do
+  read -r -a raw_tokens <<< "${raw_pids//$'\n'/ }"
+  for token in "${raw_tokens[@]}"; do
     if [[ "$token" =~ ^[0-9]+$ ]]; then
       pids+=("$token")
     fi
