@@ -1,82 +1,136 @@
 # Keystone
 
-This Bash script is designed to automate the maintenance and update tasks for Arch Linux and its derivatives like Manjaro, EndeavourOS, etc.
-> AUR package release soon!
+Modular Bash automation tool for Arch Linux (and derivatives such as Manjaro and EndeavourOS) system updates, maintenance, and post-upgrade health checks.
 
--  Verifies network connectivity and checks for a locked `pacman` database before starting the script.
--  Can use `reflector` (for Arch) or `pacman-mirrors` (for Manjaro) to find the fastest and most up to date package servers.
--  Does a system update `pacman -Syu` and updates packages from the AUR, Flatpak, etc.
--  Removes orphaned packages that are no longer needed.
--  Safely cleans the package cache using `paccache`, keeping recent versions for easy downgrades.
--  Clears out broken or partial package downloads.
--  Checks for `.pacnew` files.
--  Verifies `pacman` database consistency.
--  Looks for broken symbolic links in system directories.
--  Checks for failed `systemd` units.
--  Logs all operations to `var/log/keystone-YYYY-MM-DD.log`.
--  Supports a configuration file at `/etc/keystone.conf`.
--  Dry-Run mode to see what would happen without making any changes.
+## Features
 
-## Installation
-**Manual**
-```bash
-git clone https://github.com/isaiah76/keystone.git
-cd keystone
-chmod +x keystone.sh
-sudo cp keystone.sh /usr/bin/keystone
-```
+- Runs as your normal user and elevates with `sudo` only for privileged commands.
+- Checks network reachability (`ping` with HTTPS fallback) and safely inspects `/var/lib/pacman/db.lck` (`lsof` / `fuser`) without killing active `pacman` runs in non-interactive mode.
+- Removes partial `.part` package downloads from `/var/cache/pacman/pkg`.
+- Optionally refreshes mirrors via `reflector` (Arch) or `pacman-mirrors` (Manjaro) with automatic backup and restore.
+- Performs full system updates (`pacman -Syu`), AUR updates (`paru`, `yay`, `pamac`, `pikaur`), and user/system Flatpak updates.
+- Safely lists orphan packages by default and removes them only in interactive mode or when `--remove-orphans` is passed.
+- Cleans package cache via `paccache` and vacuums systemd journal logs (`JOURNAL_SIZE`).
+- Runs post-update checks: `.pacnew`/`.pacsave` detection (`pacdiff`), `pacman -Dk` database consistency, broken symlinks in `/etc` and `/usr`, EOL kernel and reboot-required detection, and failed `systemd` units.
+- Supports dry-run previews (`-n`, `--dry-run`) with zero filesystem writes and zero `sudo` calls.
+- Logs runs to `~/.local/state/keystone/keystone-YYYY-MM-DD.log`.
 
 ## Prerequisites
-While the script can run on a base Arch Linux installation, the following packages are highly recommended.
 
-- `reflector`: For automatically updating and ranking the best Arch Linux mirrors.
-- `pacman-contrib`: Provides `paccache` for safe cache cleaning and `pacdiff` for managing `.pacnew` files.
-- `lsof`: Helps identify the process holding a `pacman` database lock.
-- `AUR Helper`: (Optional) like `paru` or `yay` to enable AUR package updates.
+Essential packages:
 
-You can install the essential dependencies with:
 ```bash
 sudo pacman -S reflector pacman-contrib lsof
 ```
 
+Optional integrations:
+
+- AUR helper (`paru`, `yay`, `pamac`, or `pikaur`)
+- `flatpak`
+- `curl` (HTTPS fallback for connectivity checks)
+
+## Installation
+
+```bash
+git clone https://github.com/isaiah76/keystone.git
+cd keystone
+sudo make install
+```
+
+To install into `/usr` instead of `/usr/local`:
+
+```bash
+sudo make install PREFIX=/usr
+```
+
+To uninstall:
+
+```bash
+sudo make uninstall
+```
+
 ## Usage
-Run with `sudo`:
-```bash 
-sudo keystone [options]
+
+Run as your normal user (do not run with `sudo`):
+
+```bash
+keystone [options]
 ```
 
 **Options**
-Defaults can be set at `~/.config/keystone.conf`
-```lua 
-  -i, --interactive     Enable interactive mode.
-  -c, --country CODE    Use a two-letter country code with reflector (e.g. US, DE).
+
+```text
+  -i, --interactive     Enable interactive prompts and TTY sessions.
+  -c, --country CODE    Use a country code or name with reflector (e.g. US, DE).
   -l, --logfile PATH    Write log output to the specified file.
-  -n, --dry-run         Show what would be done, but make no changes.
+  -n, --dry-run         Show what would be done without making changes.
   -m, --update-mirrors  Refresh the pacman mirrorlist before running updates.
+  -r, --remove-orphans  Remove orphan packages in non-interactive mode.
+  -v, --version         Show version and exit.
   -h, --help            Show this help message and exit.
 ```
 
-**Example Usage**
+**Examples**
 
-Update system packages interactively and refresh mirrors for the US:
-```bash 
-sudo keystone -i -c US -m
+Run an interactive update, refresh US mirrors, and review orphan removal:
+
+```bash
+keystone -i -c US -m
 ```
 
-## Configuration 
-For persistent settings, you can create a configuration file at `/etc/keystone.conf`. The script will automatically load any variables defined overriding the default config.
+Preview a full maintenance run without making changes:
 
-**Example** `/etc/keystone.conf`:
+```bash
+keystone --dry-run -m
 ```
-# Run in interactive mode by default
-INTERACTIVE=true
 
-# Default country for reflector
-COUNTRY=US
+## Configuration
 
-# Path to log file
-LOGFILE=/var/log/keystone.log
+Settings are parsed safely (`KEY=VALUE`, not sourced) with the following precedence from lowest to highest:
 
-# Skip mirror updates unless explicitly enabled
-SKIP_MIRRORS=true
+1. Built-in defaults
+2. `/etc/keystone.conf` (system-wide)
+3. `~/.config/keystone.conf` (per-user)
+4. CLI flags
+
+See [config/keystone.conf.example](config/keystone.conf.example) for a complete reference:
+
+```ini
+INTERACTIVE=false
+DRY_RUN=false
+UPDATE_MIRRORS=false
+REMOVE_ORPHANS=false
+REFLECTOR_COUNTRY=US
+LOG_FILE=~/.local/state/keystone/keystone.log
+CACHE_VER=2
+JOURNAL_SIZE=100M
+AUR_HELPERS=(paru yay pamac pikaur)
+```
+
+## Project Layout
+
+```text
+bin/keystone                 CLI entrypoint and orchestration
+lib/common.sh                Logging, output helpers, sudo/TTY runners, traps
+lib/config.sh                Safe config parser, defaults, and precedence
+lib/preflight.sh             Root guard, last update, network, lock, partial cleanup
+lib/updates.sh               Mirrors, pacman -Syu, AUR helpers, Flatpak
+lib/maintenance.sh           Orphans, paccache, journalctl, pacdiff, health checks
+config/keystone.conf.example Documented sample configuration
+tests/test_keystone.sh       Self-contained mocked Bash test suite
+Makefile                     PREFIX/DESTDIR install, uninstall, test, lint
+```
+
+## Development & Testing
+
+Run the syntax checks and mocked test suite:
+
+```bash
+make test
+```
+
+Run ShellCheck static analysis (requires `shellcheck`):
+
+```bash
+make lint
 ```
