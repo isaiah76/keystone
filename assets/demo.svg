@@ -1,46 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" role="img" aria-label="Keystone terminal demo">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 424" width="760" height="424" role="img" aria-label="Keystone terminal demo">
   <defs>
-    <clipPath id="cmd-clip">
-      <rect class="cmd-reveal" x="148" y="48" width="0" height="22" />
-    </clipPath>
     <style>
-      .bg { fill: #1e1e2e; stroke: #313244; stroke-width: 1.5; }
-      .bar { fill: #181825; }
-      .sep { stroke: #313244; stroke-width: 1; }
+      .bg { fill: #0c0c0c; stroke: #333333; stroke-width: 1.5; }
+      .bar { fill: #1a1a1a; }
+      .sep { stroke: #2b2b2b; stroke-width: 1; }
       .txt {
         font-family: "JetBrains Mono", "Fira Code", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 13px;
         white-space: pre;
       }
-      .title { fill: #a6adc8; font-size: 12px; font-weight: 600; }
-      .prompt-user { fill: #89b4fa; font-weight: 700; }
-      .prompt-path { fill: #cba6f7; }
-      .prompt-sym { fill: #a6e3a1; font-weight: 700; }
-      .cmd { fill: #cdd6f4; }
-      .step { fill: #89b4fa; font-weight: 700; }
-      .ok { fill: #a6e3a1; }
-      .info { fill: #bac2de; }
-      .warn { fill: #f9e2af; }
-      .dim { fill: #6c7086; }
+      .title { fill: #999999; font-size: 12px; font-weight: 600; }
+      .prompt-user { fill: #23d18b; font-weight: 700; }
+      .prompt-path { fill: #3b8eea; font-weight: 700; }
+      .prompt-sym { fill: #e5e5e5; font-weight: 700; }
+      .cmd { fill: #e5e5e5; }
+      .step { fill: #29b8db; font-weight: 700; }
+      .ok { fill: #23d18b; }
+      .info { fill: #e5e5e5; }
 
-      @keyframes typeCmd {
-        0%, 4% { width: 0px; }
-        14%, 92% { width: 140px; }
-        96%, 100% { width: 0px; }
-      }
-      .cmd-reveal { animation: typeCmd 12s steps(11, end) infinite; }
+      @keyframes c1  { 0%, 3%   { opacity: 0; } 4%,  92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes c2  { 0%, 4%   { opacity: 0; } 5%,  92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes c3  { 0%, 5%   { opacity: 0; } 6%,  92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes c4  { 0%, 6%   { opacity: 0; } 7%,  92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes c5  { 0%, 7%   { opacity: 0; } 8%,  92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes c6  { 0%, 8%   { opacity: 0; } 9%,  92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes c7  { 0%, 9%   { opacity: 0; } 10%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes c8  { 0%, 10%  { opacity: 0; } 11%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes c9  { 0%, 11%  { opacity: 0; } 12%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes c10 { 0%, 12%  { opacity: 0; } 13%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes c11 { 0%, 13%  { opacity: 0; } 14%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
 
-      @keyframes cursorBlink {
-        0%, 49% { opacity: 1; }
-        50%, 100% { opacity: 0; }
-      }
-      @keyframes cursorShow {
-        0%, 62% { opacity: 0; }
-        65%, 92% { opacity: 1; }
-        96%, 100% { opacity: 0; }
-      }
-      .end-prompt { opacity: 0; animation: cursorShow 12s linear infinite; }
-      .cursor-rect { fill: #cdd6f4; animation: cursorBlink 1s step-end infinite; }
+      .c1  { opacity: 0; animation: c1  12s linear infinite; }
+      .c2  { opacity: 0; animation: c2  12s linear infinite; }
+      .c3  { opacity: 0; animation: c3  12s linear infinite; }
+      .c4  { opacity: 0; animation: c4  12s linear infinite; }
+      .c5  { opacity: 0; animation: c5  12s linear infinite; }
+      .c6  { opacity: 0; animation: c6  12s linear infinite; }
+      .c7  { opacity: 0; animation: c7  12s linear infinite; }
+      .c8  { opacity: 0; animation: c8  12s linear infinite; }
+      .c9  { opacity: 0; animation: c9  12s linear infinite; }
+      .c10 { opacity: 0; animation: c10 12s linear infinite; }
+      .c11 { opacity: 0; animation: c11 12s linear infinite; }
 
       .line { opacity: 0; }
       @keyframes l1  { 0%, 16% { opacity: 0; } 17%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
@@ -56,6 +56,7 @@
       @keyframes l11 { 0%, 59% { opacity: 0; } 60%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
       @keyframes l12 { 0%, 62% { opacity: 0; } 63%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
       @keyframes l13 { 0%, 65% { opacity: 0; } 66%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes l14 { 0%, 68% { opacity: 0; } 69%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
 
       .l1  { animation: l1  12s linear infinite; }
       .l2  { animation: l2  12s linear infinite; }
@@ -70,27 +71,29 @@
       .l11 { animation: l11 12s linear infinite; }
       .l12 { animation: l12 12s linear infinite; }
       .l13 { animation: l13 12s linear infinite; }
+      .l14 { animation: l14 12s linear infinite; }
+
+      @keyframes cursorBlink {
+        0%, 49% { opacity: 1; }
+        50%, 100% { opacity: 0; }
+      }
+      .cursor { fill: #e5e5e5; animation: cursorBlink 1s step-end infinite; }
     </style>
   </defs>
 
   <!-- Window frame -->
-  <rect class="bg" x="1" y="1" width="758" height="398" rx="10" />
+  <rect class="bg" x="1" y="1" width="758" height="422" rx="10" />
   <path class="bar" d="M 11 1 H 749 Q 759 1 759 11 V 34 H 1 V 11 Q 1 1 11 1 Z" />
   <line class="sep" x1="1" y1="34" x2="759" y2="34" />
 
   <!-- Window controls -->
-  <circle cx="22" cy="18" r="6" fill="#f38ba8" />
-  <circle cx="42" cy="18" r="6" fill="#f9e2af" />
-  <circle cx="62" cy="18" r="6" fill="#a6e3a1" />
+  <circle cx="22" cy="18" r="6" fill="#ff5f56" />
+  <circle cx="42" cy="18" r="6" fill="#ffbd2e" />
+  <circle cx="62" cy="18" r="6" fill="#27c93f" />
   <text class="txt title" x="380" y="22" text-anchor="middle">isaiah@arch - keystone</text>
 
-  <!-- Prompt & typed command -->
-  <text class="txt" x="20" y="64">
-    <tspan class="prompt-user">isaiah@arch</tspan> <tspan class="prompt-path">~</tspan> <tspan class="prompt-sym">$</tspan>
-  </text>
-  <g clip-path="url(#cmd-clip)">
-    <text class="txt cmd" x="148" y="64">keystone -m</text>
-  </g>
+  <!-- Prompt & typed command (single line, xml:space preserve) -->
+  <text class="txt" xml:space="preserve" x="20" y="64"><tspan class="prompt-user">isaiah@arch&#160;</tspan><tspan class="prompt-path">~&#160;</tspan><tspan class="prompt-sym">$&#160;</tspan><tspan class="cmd c1">k</tspan><tspan class="cmd c2">e</tspan><tspan class="cmd c3">y</tspan><tspan class="cmd c4">s</tspan><tspan class="cmd c5">t</tspan><tspan class="cmd c6">o</tspan><tspan class="cmd c7">n</tspan><tspan class="cmd c8">e</tspan><tspan class="cmd c9">&#160;</tspan><tspan class="cmd c10">-</tspan><tspan class="cmd c11">m</tspan></text>
 
   <!-- Output lines -->
   <text class="txt step line l1"  x="20" y="92">==&gt; Checking last system update &amp; pre-flight...</text>
@@ -112,8 +115,6 @@
   <text class="txt ok   line l12" x="20" y="354">    ✔ DB consistent | kernels supported | 0 failed units</text>
   <text class="txt info line l13" x="20" y="376">    ✔ Keystone finished successfully (0m 18s)</text>
 
-  <!-- Final blinking cursor -->
-  <g class="end-prompt">
-    <rect class="cursor-rect" x="370" y="364" width="8" height="15" />
-  </g>
+  <!-- Final prompt with blinking cursor -->
+  <text class="txt line l14" xml:space="preserve" x="20" y="402"><tspan class="prompt-user">isaiah@arch&#160;</tspan><tspan class="prompt-path">~&#160;</tspan><tspan class="prompt-sym">$&#160;</tspan><tspan class="cursor">█</tspan></text>
 </svg>
