@@ -66,10 +66,14 @@ jobs:
           cp packaging/PKGBUILD /tmp/pkgbuild/PKGBUILD
           chown -R builder:builder /tmp/pkgbuild
           su - builder -c "cd /tmp/pkgbuild && makepkg -f --skipchecksums --noconfirm"
+          sed -i '/^NoExtract/d' /etc/pacman.conf
+          pacman -Qlp /tmp/pkgbuild/keystone-*.pkg.tar.zst
           pacman -U --noconfirm /tmp/pkgbuild/keystone-*.pkg.tar.zst
 
       - name: Verify installed files, systemd units, man page, and dry-run
+        shell: bash
         run: |
+          set -euxo pipefail
           test -x /usr/bin/keystone
           test -f /usr/lib/keystone/common.sh
           test -f /usr/share/man/man1/keystone.1.gz
