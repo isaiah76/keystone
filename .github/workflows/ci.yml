@@ -29,7 +29,61 @@ jobs:
       - name: Test staged installation
         run: |
           make install DESTDIR=/tmp/keystone-stage PREFIX=/usr
+          test -f /tmp/keystone-stage/usr/share/man/man1/keystone.1
+          test -f /tmp/keystone-stage/usr/lib/systemd/user/keystone-check.service
+          test -f /tmp/keystone-stage/usr/lib/systemd/user/keystone-check.timer
           /tmp/keystone-stage/usr/bin/keystone --version
           /tmp/keystone-stage/usr/bin/keystone --help
           make uninstall DESTDIR=/tmp/keystone-stage PREFIX=/usr
           rm -rf /tmp/keystone-stage
+
+  arch-integration:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Arch tools for validation and testing
+        run: pacman -Syu --noconfirm pacman-contrib lsof iputils groff curl
+
+      - name: Lint man page
+        run: |
+          warnings=$(groff -man -Tutf8 -ww -z man/keystone.1 2>&1)
+          if [[ -n "$warnings" ]]; then
+            echo "$warnings" >&2
+            exit 1
+          fi
+
+      - name: Build and install Arch package with makepkg
+        run: |
+          useradd -m builder
+          pkgver=$(awk -F= '/^pkgver=/{print $2}' packaging/PKGBUILD)
+          mkdir -p /tmp/pkgbuild
+          tar --exclude='.git' --exclude='.github' \
+            --transform="s,^\.,keystone-${pkgver}," \
+            -czf "/tmp/pkgbuild/keystone-v${pkgver}.tar.gz" .
+          cp packaging/PKGBUILD /tmp/pkgbuild/PKGBUILD
+          chown -R builder:builder /tmp/pkgbuild
+          su - builder -c "cd /tmp/pkgbuild && makepkg -f --skipchecksums --noconfirm"
+          pacman -U --noconfirm /tmp/pkgbuild/keystone-*.pkg.tar.zst
+
+      - name: Verify installed files, systemd units, man page, and dry-run
+        run: |
+          test -x /usr/bin/keystone
+          test -f /usr/lib/keystone/common.sh
+          test -f /usr/share/man/man1/keystone.1.gz
+          test -f /usr/lib/systemd/user/keystone-check.service
+          test -f /usr/lib/systemd/user/keystone-check.timer
+          test -f /usr/share/doc/keystone/keystone.conf.example
+          test -f /usr/share/licenses/keystone/LICENSE
+
+          systemd-analyze verify --man=no \
+            /usr/lib/systemd/user/keystone-check.service \
+            /usr/lib/systemd/user/keystone-check.timer
+
+          zcat /usr/share/man/man1/keystone.1.gz | groff -man -Tutf8 >/dev/null
+
+          su - builder -c "keystone --version"
+          su - builder -c "keystone --help"
+          su - builder -c "keystone --dry-run"
