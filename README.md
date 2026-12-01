@@ -49,9 +49,18 @@ To uninstall:
 sudo make uninstall
 ```
 
+### Arch Package (PKGBUILD)
+
+A `PKGBUILD` is provided in [packaging/PKGBUILD](packaging/PKGBUILD) for building an Arch package from a release tarball:
+
+```bash
+cd packaging
+makepkg -si
+```
+
 ## Usage
 
-Run as your normal user (do not run with `sudo`):
+Run as your normal user (do not run with `sudo`). For full documentation after installation, run `man keystone`:
 
 ```bash
 keystone [options]
@@ -83,6 +92,25 @@ Preview a full maintenance run without making changes:
 ```bash
 keystone --dry-run -m
 ```
+
+## Scheduled Health Checks (systemd)
+
+Keystone installs an optional `systemd --user` service and timer ([systemd/keystone-check.service](systemd/keystone-check.service) and [systemd/keystone-check.timer](systemd/keystone-check.timer)) that run `keystone --dry-run` weekly as your normal user without modifying packages or requiring `sudo`.
+
+Enable the weekly timer:
+
+```bash
+systemctl --user enable --now keystone-check.timer
+```
+
+Check timer status and logs:
+
+```bash
+systemctl --user status keystone-check.timer
+journalctl --user -u keystone-check.service
+```
+
+Note: if you installed with the default `PREFIX=/usr/local`, systemd user units are placed in `/usr/local/lib/systemd/user`. Installing with `PREFIX=/usr` (or via the `PKGBUILD`) places them in `/usr/lib/systemd/user`.
 
 ## Configuration
 
@@ -116,6 +144,9 @@ lib/config.sh                Safe config parser, defaults, and precedence
 lib/preflight.sh             Root guard, last update, network, lock, partial cleanup
 lib/updates.sh               Mirrors, pacman -Syu, AUR helpers, Flatpak
 lib/maintenance.sh           Orphans, paccache, journalctl, pacdiff, health checks
+man/keystone.1               Manual page (keystone(1))
+systemd/                     Optional systemd user service and weekly timer
+packaging/                   Arch Linux PKGBUILD and .SRCINFO
 config/keystone.conf.example Documented sample configuration
 tests/test_keystone.sh       Self-contained mocked Bash test suite
 Makefile                     PREFIX/DESTDIR install, uninstall, test, lint
