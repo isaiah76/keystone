@@ -1,0 +1,33 @@
+# Keystone configuration file
+#
+# Place system defaults in /etc/keystone.conf (mode 0644, owned by root:root)
+# or per-user overrides in ~/.config/keystone.conf.
+# Precedence (lowest to highest):
+#   built-in defaults -> /etc/keystone.conf -> ~/.config/keystone.conf -> CLI flags
+
+# Prompt before destructive actions and attach TTY for interactive tools
+# INTERACTIVE=false
+
+# Preview actions without modifying the system or writing log files
+# DRY_RUN=false
+
+# Refresh pacman mirrors before running system updates
+# UPDATE_MIRRORS=false
+
+# Automatically remove orphan packages in non-interactive mode
+# REMOVE_ORPHANS=false
+
+# Country code or name passed to reflector (empty uses global mirrors)
+# REFLECTOR_COUNTRY=US
+
+# Path to log file (defaults to ~/.local/state/keystone/keystone-YYYY-MM-DD.log)
+# LOG_FILE=~/.local/state/keystone/keystone.log
+
+# Number of cached package versions to keep with paccache
+# CACHE_VER=2
+
+# Target maximum size for systemd journal vacuuming (empty disables vacuuming)
+# JOURNAL_SIZE=100M
+
+# Ordered list of AUR helpers to check
+# AUR_HELPERS=(paru yay pamac pikaur)

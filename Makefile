@@ -1,0 +1,29 @@
+PREFIX ?= /usr/local
+DESTDIR ?=
+
+BINDIR := $(DESTDIR)$(PREFIX)/bin
+LIBDIR := $(DESTDIR)$(PREFIX)/lib/keystone
+DOCDIR := $(DESTDIR)$(PREFIX)/share/doc/keystone
+
+.PHONY: install uninstall test lint
+
+install:
+	install -d "$(BINDIR)" "$(LIBDIR)" "$(DOCDIR)"
+	install -m 0755 bin/keystone "$(BINDIR)/keystone"
+	install -m 0644 lib/common.sh lib/config.sh lib/preflight.sh lib/updates.sh lib/maintenance.sh "$(LIBDIR)/"
+	install -m 0644 config/keystone.conf.example "$(DOCDIR)/keystone.conf.example"
+
+uninstall:
+	rm -f "$(BINDIR)/keystone"
+	rm -f "$(LIBDIR)/common.sh" "$(LIBDIR)/config.sh" "$(LIBDIR)/preflight.sh" "$(LIBDIR)/updates.sh" "$(LIBDIR)/maintenance.sh"
+	rm -f "$(DOCDIR)/keystone.conf.example"
+	-rmdir "$(LIBDIR)" 2>/dev/null || true
+	-rmdir "$(DOCDIR)" 2>/dev/null || true
+
+test:
+	bash -n bin/keystone lib/*.sh tests/test_keystone.sh
+	./tests/test_keystone.sh
+
+lint:
+	@command -v shellcheck >/dev/null 2>&1 || { echo "shellcheck is required for make lint" >&2; exit 1; }
+	shellcheck -x bin/keystone tests/test_keystone.sh
