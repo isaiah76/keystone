@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+
+set -o pipefail
+set -o nounset
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -n "${KEYSTONE_LIB_DIR:-}" && -f "$KEYSTONE_LIB_DIR/common.sh" ]]; then
+  LIB_DIR="$KEYSTONE_LIB_DIR"
+elif [[ -f "$SCRIPT_DIR/../lib/common.sh" ]]; then
+  LIB_DIR="$SCRIPT_DIR/../lib"
+elif [[ -f "$SCRIPT_DIR/../lib/keystone/common.sh" ]]; then
+  LIB_DIR="$SCRIPT_DIR/../lib/keystone"
+elif [[ -f "/usr/local/lib/keystone/common.sh" ]]; then
+  LIB_DIR="/usr/local/lib/keystone"
+elif [[ -f "/usr/lib/keystone/common.sh" ]]; then
+  LIB_DIR="/usr/lib/keystone"
+else
+  printf "✖ Could not locate Keystone library directory.\n" >&2
+  exit 1
+fi
+
+# shellcheck source=../lib/common.sh
+source "$LIB_DIR/common.sh"
+# shellcheck source=../lib/config.sh
+source "$LIB_DIR/config.sh"
+# shellcheck source=../lib/preflight.sh
+source "$LIB_DIR/preflight.sh"
+# shellcheck source=../lib/updates.sh
+source "$LIB_DIR/updates.sh"
+# shellcheck source=../lib/maintenance.sh
+source "$LIB_DIR/maintenance.sh"
+
+usage() {
+  cat <<EOF
+Usage:
+  keystone [options]
+
+Options:
+  -i, --interactive     Enable interactive prompts and TTY sessions.
+  -c, --country CODE    Use a country code or name with reflector (e.g. US, DE).
+  -l, --logfile PATH    Write log output to the specified file.
+  -n, --dry-run         Show what would be done without making changes.
+  -m, --update-mirrors  Refresh the pacman mirrorlist before running updates.
+  -r, --remove-orphans  Remove orphan packages in non-interactive mode.
+  -v, --version         Show version and exit.
+  -h, --help            Show this help message and exit.
+
+Configuration precedence (lowest to highest):
+  1. Built-in defaults
+  2. /etc/keystone.conf
+  3. ~/.config/keystone.conf
+  4. CLI flags
+EOF
+}
+
+parse_args() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -i|--interactive)
+        CLI_INTERACTIVE="true"
+        shift
+        ;;
+      -m|--update-mirrors)
+        CLI_UPDATE_MIRRORS="true"
+        shift
+        ;;
+      -r|--remove-orphans)
+        CLI_REMOVE_ORPHANS="true"
+        shift
+        ;;
+      -c|--country)
+        if [[ -z "${2-}" || "${2-}" =~ ^- ]]; then
+          printf "✖ --country option requires a country code.\n" >&2
+          exit 2
+        fi
+        CLI_REFLECTOR_COUNTRY="$2"
+        shift 2
+        ;;
+      -l|--logfile)
+        if [[ -z "${2-}" || "${2-}" =~ ^- ]]; then
+          printf "✖ --logfile option requires a file path.\n" >&2
+          exit 2
+        fi
+        CLI_LOG_FILE="$2"
+        shift 2
+        ;;
+      -n|--dry-run)
+        CLI_DRY_RUN="true"
+        shift
+        ;;
+      -v|--version)
+        printf "keystone %s\n" "$VERSION"
+        exit 0
+        ;;
+      -h|--help)
+        usage
+        exit 0
+        ;;
+      *)
+        printf "Unknown option: %s\n" "$1" >&2
+        usage >&2
+        exit 2
+        ;;
+    esac
+  done
+}
+
+main() {
+  init_defaults
+  parse_args "$@"
+  check_not_root
+  load_all_configs
+
+  trap 'on_exit $?' EXIT
+  trap 'exit 130' INT TERM
+
+  init_logging
+  if [[ "$INTERACTIVE" == "true" ]]; then
+    print_info "Running in interactive mode."
+  fi
+  if [[ "$DRY_RUN" == "true" ]]; then
+    print_info "Dry-run mode enabled; no changes will be made."
+  fi
+
+  init_sudo
+  last_update
+  check_network
+  check_db_lock
+  clean_partial
+
+  if [[ "$UPDATE_MIRRORS" == "true" ]]; then
+    update_mirrors
+  fi
+
+  if update_system; then
+    update_aur
+    update_flatpak
+    remove_orphans
+    clean_package_cache
+  else
+    print_warn "Skipping AUR, Flatpak, orphan removal, and cache cleanup because system update failed."
+  fi
+
+  clean_journal
+  handle_pac_files
+  check_db_consistency
+  check_broken_symlinks
+  check_kernels
+  check_systemd_failed
+
+  if [[ ${#FAILED_STEPS[@]} -gt 0 ]]; then
+    return 1
+  fi
+  return 0
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi
