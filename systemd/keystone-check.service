@@ -1,0 +1,12 @@
+[Unit]
+Description=Keystone Arch Linux health check and update preview
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/keystone --dry-run
+Nice=19
+IOSchedulingClass=idle
+PrivateTmp=yes
+NoNewPrivileges=yes
