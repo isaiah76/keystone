@@ -4,21 +4,25 @@ DESTDIR ?=
 BINDIR := $(DESTDIR)$(PREFIX)/bin
 LIBDIR := $(DESTDIR)$(PREFIX)/lib/keystone
 DOCDIR := $(DESTDIR)$(PREFIX)/share/doc/keystone
+MANDIR := $(DESTDIR)$(PREFIX)/share/man/man1
 
 .PHONY: install uninstall test lint
 
 install:
-	install -d "$(BINDIR)" "$(LIBDIR)" "$(DOCDIR)"
+	install -d "$(BINDIR)" "$(LIBDIR)" "$(DOCDIR)" "$(MANDIR)"
 	install -m 0755 bin/keystone "$(BINDIR)/keystone"
 	install -m 0644 lib/common.sh lib/config.sh lib/preflight.sh lib/updates.sh lib/maintenance.sh "$(LIBDIR)/"
 	install -m 0644 config/keystone.conf.example "$(DOCDIR)/keystone.conf.example"
+	install -m 0644 man/keystone.1 "$(MANDIR)/keystone.1"
 
 uninstall:
 	rm -f "$(BINDIR)/keystone"
 	rm -f "$(LIBDIR)/common.sh" "$(LIBDIR)/config.sh" "$(LIBDIR)/preflight.sh" "$(LIBDIR)/updates.sh" "$(LIBDIR)/maintenance.sh"
 	rm -f "$(DOCDIR)/keystone.conf.example"
+	rm -f "$(MANDIR)/keystone.1"
 	-rmdir "$(LIBDIR)" 2>/dev/null || true
 	-rmdir "$(DOCDIR)" 2>/dev/null || true
+	-rmdir "$(MANDIR)" 2>/dev/null || true
 
 test:
 	bash -n bin/keystone lib/*.sh tests/test_keystone.sh

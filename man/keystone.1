@@ -1,0 +1,182 @@
+.TH KEYSTONE 1 "2026-12-01" "Keystone 1.1.0" "User Commands"
+.SH NAME
+keystone \- modular Arch Linux system maintenance and update tool
+.SH SYNOPSIS
+.B keystone
+[\fIOPTIONS\fR]
+.SH DESCRIPTION
+.B keystone
+automates system updates, cleanup, and post-upgrade health checks for Arch Linux
+and Arch-based distributions.
+It runs as a normal user and elevates privileges with
+.BR sudo (8)
+only for commands that require root access.
+.PP
+Before updating,
+.B keystone
+reports the last full system upgrade timestamp, verifies network connectivity,
+safely inspects any
+.I /var/lib/pacman/db.lck
+file without terminating active
+.BR pacman (8)
+processes in non-interactive mode, and removes partial package downloads.
+After updating official repositories, AUR packages, and Flatpaks, it optionally
+removes orphans, cleans cached packages and systemd journal logs, and checks for
+.I .pacnew/.pacsave
+files, database consistency, broken symbolic links, end-of-life or upgraded
+kernels, and failed systemd units.
+.SH OPTIONS
+.TP
+.BR \-i ", " \-\-interactive
+Enable interactive prompts and attach TTY sessions for
+.BR pacman (8),
+AUR helpers, and
+.BR pacdiff (8).
+.TP
+.BR \-c ", " \-\-country " " \fICODE\fR
+Pass a country code or name (for example
+.I US
+or
+.IR DE )
+to
+.BR reflector (1)
+when updating mirrors.
+.TP
+.BR \-l ", " \-\-logfile " " \fIPATH\fR
+Write log output to
+.I PATH
+instead of the default log file.
+.TP
+.BR \-n ", " \-\-dry\-run
+Preview all actions without modifying the system, invoking
+.BR sudo (8),
+or writing log files.
+.TP
+.BR \-m ", " \-\-update\-mirrors
+Refresh the pacman mirrorlist using
+.BR pacman\-mirrors (8)
+or
+.BR reflector (1)
+before running updates.
+.TP
+.BR \-r ", " \-\-remove\-orphans
+Remove orphan packages automatically in non-interactive mode.
+Without this flag or
+.BR \-i ,
+orphans are listed without being removed.
+.TP
+.BR \-v ", " \-\-version
+Print version information and exit.
+.TP
+.BR \-h ", " \-\-help
+Show usage information and exit.
+.SH CONFIGURATION
+Settings are parsed safely as
+.I KEY=VALUE
+assignments (not executed as shell scripts) with the following precedence from
+lowest to highest:
+.IP 1. 3
+Built-in defaults
+.IP 2. 3
+.I /etc/keystone.conf
+.IP 3. 3
+.I ~/.config/keystone.conf
+.IP 4. 3
+Command-line flags
+.PP
+Supported configuration keys:
+.TP
+.B INTERACTIVE
+Boolean (\fItrue\fR or \fIfalse\fR). Default: \fIfalse\fR.
+.TP
+.B DRY_RUN
+Boolean (\fItrue\fR or \fIfalse\fR). Default: \fIfalse\fR.
+.TP
+.B UPDATE_MIRRORS
+Boolean (\fItrue\fR or \fIfalse\fR). Default: \fIfalse\fR.
+.TP
+.B REMOVE_ORPHANS
+Boolean (\fItrue\fR or \fIfalse\fR). Default: \fIfalse\fR.
+.TP
+.B REFLECTOR_COUNTRY
+Country code or name passed to
+.BR reflector (1).
+Default: empty (global).
+.TP
+.B LOG_FILE
+Path to the run log file.
+Default:
+.IR ~/.local/state/keystone/keystone\-YYYY\-MM\-DD.log .
+.TP
+.B CACHE_VER
+Non-negative integer specifying how many recent package versions to keep with
+.BR paccache (8).
+Default: \fI2\fR.
+.TP
+.B JOURNAL_SIZE
+Target maximum systemd journal size passed to
+.BR journalctl (1)
+\fB\-\-vacuum\-size\fR (for example \fI100M\fR).
+An empty value disables journal vacuuming.
+Default: \fI100M\fR.
+.TP
+.B AUR_HELPERS
+Ordered list of AUR helpers to check.
+Default: \fI(paru yay pamac pikaur)\fR.
+.SH FILES
+.TP
+.I /etc/keystone.conf
+System-wide configuration file.
+.TP
+.I ~/.config/keystone.conf
+Per-user configuration file.
+.TP
+.I ~/.local/state/keystone/keystone\-YYYY\-MM\-DD.log
+Default daily execution log.
+.TP
+.I /usr/lib/systemd/user/keystone\-check.service
+Optional systemd user service for weekly dry-run health checks.
+.TP
+.I /usr/lib/systemd/user/keystone\-check.timer
+Optional systemd user timer for weekly execution.
+.SH EXIT STATUS
+.TP
+.B 0
+All steps completed without operational failures.
+.TP
+.B 1
+One or more operational steps failed, or a pre-flight safety check aborted the run.
+.TP
+.B 2
+Invalid command-line usage.
+.SH EXAMPLES
+Run an interactive update, refresh US mirrors, and review orphan removal:
+.PP
+.RS
+.nf
+keystone \-i \-c US \-m
+.fi
+.RE
+.PP
+Preview all updates and health checks without making changes:
+.PP
+.RS
+.nf
+keystone \-\-dry\-run \-m
+.fi
+.RE
+.PP
+Enable the weekly non-destructive health check timer:
+.PP
+.RS
+.nf
+systemctl \-\-user enable \-\-now keystone\-check.timer
+.fi
+.RE
+.SH SEE ALSO
+.BR pacman (8),
+.BR reflector (1),
+.BR paccache (8),
+.BR pacdiff (8),
+.BR journalctl (1),
+.BR systemctl (1)
