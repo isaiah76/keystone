@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check bash syntax
+        run: bash -n bin/keystone lib/*.sh tests/test_keystone.sh
+
+      - name: Run ShellCheck
+        run: shellcheck -x bin/keystone tests/test_keystone.sh
+
+      - name: Run mocked test suite
+        run: make test
+
+      - name: Test staged installation
+        run: |
+          make install DESTDIR=/tmp/keystone-stage PREFIX=/usr
+          /tmp/keystone-stage/usr/bin/keystone --version
+          /tmp/keystone-stage/usr/bin/keystone --help
+          make uninstall DESTDIR=/tmp/keystone-stage PREFIX=/usr
+          rm -rf /tmp/keystone-stage

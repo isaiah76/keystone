@@ -1,0 +1,52 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check bash syntax
+        run: bash -n bin/keystone lib/*.sh tests/test_keystone.sh
+
+      - name: Run ShellCheck
+        run: shellcheck -x bin/keystone tests/test_keystone.sh
+
+      - name: Run mocked test suite
+        run: make test
+
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build release archive and checksum
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          tarball="keystone-${VERSION}.tar.gz"
+          git archive --format=tar.gz --prefix="keystone-${VERSION#v}/" -o "$tarball" HEAD
+          sha256sum "$tarball" > "${tarball}.sha256"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          tarball="keystone-${VERSION}.tar.gz"
+          gh release create "$VERSION" "$tarball" "${tarball}.sha256" \
+            --title "Keystone $VERSION" \
+            --generate-notes
