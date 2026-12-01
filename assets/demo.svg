@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" role="img" aria-label="Keystone terminal demo">
+  <defs>
+    <clipPath id="cmd-clip">
+      <rect class="cmd-reveal" x="148" y="48" width="0" height="22" />
+    </clipPath>
+    <style>
+      .bg { fill: #1e1e2e; stroke: #313244; stroke-width: 1.5; }
+      .bar { fill: #181825; }
+      .sep { stroke: #313244; stroke-width: 1; }
+      .txt {
+        font-family: "JetBrains Mono", "Fira Code", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 13px;
+        white-space: pre;
+      }
+      .title { fill: #a6adc8; font-size: 12px; font-weight: 600; }
+      .prompt-user { fill: #89b4fa; font-weight: 700; }
+      .prompt-path { fill: #cba6f7; }
+      .prompt-sym { fill: #a6e3a1; font-weight: 700; }
+      .cmd { fill: #cdd6f4; }
+      .step { fill: #89b4fa; font-weight: 700; }
+      .ok { fill: #a6e3a1; }
+      .info { fill: #bac2de; }
+      .warn { fill: #f9e2af; }
+      .dim { fill: #6c7086; }
+
+      @keyframes typeCmd {
+        0%, 4% { width: 0px; }
+        14%, 92% { width: 140px; }
+        96%, 100% { width: 0px; }
+      }
+      .cmd-reveal { animation: typeCmd 12s steps(11, end) infinite; }
+
+      @keyframes cursorBlink {
+        0%, 49% { opacity: 1; }
+        50%, 100% { opacity: 0; }
+      }
+      @keyframes cursorShow {
+        0%, 62% { opacity: 0; }
+        65%, 92% { opacity: 1; }
+        96%, 100% { opacity: 0; }
+      }
+      .end-prompt { opacity: 0; animation: cursorShow 12s linear infinite; }
+      .cursor-rect { fill: #cdd6f4; animation: cursorBlink 1s step-end infinite; }
+
+      .line { opacity: 0; }
+      @keyframes l1  { 0%, 16% { opacity: 0; } 17%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes l2  { 0%, 20% { opacity: 0; } 21%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes l3  { 0%, 25% { opacity: 0; } 26%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes l4  { 0%, 29% { opacity: 0; } 30%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes l5  { 0%, 34% { opacity: 0; } 35%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes l6  { 0%, 39% { opacity: 0; } 40%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes l7  { 0%, 43% { opacity: 0; } 44%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes l8  { 0%, 47% { opacity: 0; } 48%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes l9  { 0%, 51% { opacity: 0; } 52%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes l10 { 0%, 55% { opacity: 0; } 56%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes l11 { 0%, 59% { opacity: 0; } 60%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes l12 { 0%, 62% { opacity: 0; } 63%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes l13 { 0%, 65% { opacity: 0; } 66%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+
+      .l1  { animation: l1  12s linear infinite; }
+      .l2  { animation: l2  12s linear infinite; }
+      .l3  { animation: l3  12s linear infinite; }
+      .l4  { animation: l4  12s linear infinite; }
+      .l5  { animation: l5  12s linear infinite; }
+      .l6  { animation: l6  12s linear infinite; }
+      .l7  { animation: l7  12s linear infinite; }
+      .l8  { animation: l8  12s linear infinite; }
+      .l9  { animation: l9  12s linear infinite; }
+      .l10 { animation: l10 12s linear infinite; }
+      .l11 { animation: l11 12s linear infinite; }
+      .l12 { animation: l12 12s linear infinite; }
+      .l13 { animation: l13 12s linear infinite; }
+    </style>
+  </defs>
+
+  <!-- Window frame -->
+  <rect class="bg" x="1" y="1" width="758" height="398" rx="10" />
+  <path class="bar" d="M 11 1 H 749 Q 759 1 759 11 V 34 H 1 V 11 Q 1 1 11 1 Z" />
+  <line class="sep" x1="1" y1="34" x2="759" y2="34" />
+
+  <!-- Window controls -->
+  <circle cx="22" cy="18" r="6" fill="#f38ba8" />
+  <circle cx="42" cy="18" r="6" fill="#f9e2af" />
+  <circle cx="62" cy="18" r="6" fill="#a6e3a1" />
+  <text class="txt title" x="380" y="22" text-anchor="middle">isaiah@arch - keystone</text>
+
+  <!-- Prompt & typed command -->
+  <text class="txt" x="20" y="64">
+    <tspan class="prompt-user">isaiah@arch</tspan> <tspan class="prompt-path">~</tspan> <tspan class="prompt-sym">$</tspan>
+  </text>
+  <g clip-path="url(#cmd-clip)">
+    <text class="txt cmd" x="148" y="64">keystone -m</text>
+  </g>
+
+  <!-- Output lines -->
+  <text class="txt step line l1"  x="20" y="92">==&gt; Checking last system update &amp; pre-flight...</text>
+  <text class="txt ok   line l2"  x="20" y="114">    ✔ Last upgrade: 2 days ago | Network OK | DB unlocked</text>
+
+  <text class="txt step line l3"  x="20" y="140">==&gt; Updating pacman mirrorlist...</text>
+  <text class="txt ok   line l4"  x="20" y="162">    ✔ Ranked 10 fastest HTTPS mirrors via reflector</text>
+
+  <text class="txt step line l5"  x="20" y="188">==&gt; Performing full system update...</text>
+  <text class="txt ok   line l6"  x="20" y="210">    ✔ System updated (pacman -Syu)</text>
+
+  <text class="txt step line l7"  x="20" y="236">==&gt; Updating AUR &amp; Flatpak packages...</text>
+  <text class="txt ok   line l8"  x="20" y="258">    ✔ yay -Sua and flatpak (user + system) up to date</text>
+
+  <text class="txt step line l9"  x="20" y="284">==&gt; Cleaning cache &amp; systemd journal...</text>
+  <text class="txt ok   line l10" x="20" y="306">    ✔ paccache kept 2 versions | journal vacuumed to 100M</text>
+
+  <text class="txt step line l11" x="20" y="332">==&gt; Running post-upgrade health checks...</text>
+  <text class="txt ok   line l12" x="20" y="354">    ✔ DB consistent | kernels supported | 0 failed units</text>
+  <text class="txt info line l13" x="20" y="376">    ✔ Keystone finished successfully (0m 18s)</text>
+
+  <!-- Final blinking cursor -->
+  <g class="end-prompt">
+    <rect class="cursor-rect" x="370" y="364" width="8" height="15" />
+  </g>
+</svg>
