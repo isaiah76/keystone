@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Check bash syntax
         run: bash -n bin/keystone lib/*.sh tests/test_keystone.sh
@@ -42,7 +42,7 @@ jobs:
     container: archlinux:base-devel
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Arch tools for validation and testing
         run: pacman -Syu --noconfirm pacman-contrib lsof iputils groff curl
