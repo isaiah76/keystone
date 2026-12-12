@@ -82,7 +82,7 @@ jobs:
           test -f /usr/share/doc/keystone/keystone.conf.example
           test -f /usr/share/licenses/keystone/LICENSE
 
-          systemd-analyze verify --man=no \
+          systemd-analyze --user verify --man=no \
             /usr/lib/systemd/user/keystone-check.service \
             /usr/lib/systemd/user/keystone-check.timer
 
