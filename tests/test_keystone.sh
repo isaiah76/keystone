@@ -66,7 +66,7 @@ setup_env() {
   local name="$1"
   local env_dir="$TEST_TMP/$name"
   mkdir -p "$env_dir/bin" "$env_dir/home/.config" "$env_dir/home/.local/state" \
-           "$env_dir/etc" "$env_dir/cache" "$env_dir/modules/6.12.1-arch1-1"
+           "$env_dir/etc" "$env_dir/usr" "$env_dir/cache" "$env_dir/modules/6.12.1-arch1-1"
 
   # Basic core utilities symlinked so minimal PATH works cleanly
   local util
@@ -174,6 +174,10 @@ EOF
   cat >"$env_dir/bin/pacdiff" <<'EOF'
 #!/usr/bin/env bash
 printf "pacdiff %s\n" "$*" >>"${MOCK_LOG:?}"
+if [[ "${1:-}" == "-o" && -n "${MOCK_PACFILES:-}" ]]; then
+  # shellcheck disable=SC2086
+  printf "%s\n" $MOCK_PACFILES
+fi
 exit 0
 EOF
   chmod +x "$env_dir/bin/pacdiff"
@@ -188,6 +192,13 @@ EOF
   cat >"$env_dir/bin/systemctl" <<'EOF'
 #!/usr/bin/env bash
 printf "systemctl %s\n" "$*" >>"${MOCK_LOG:?}"
+if [[ "${1:-}" == "--user" ]]; then
+  if [[ -n "${MOCK_SYSTEMD_USER_FAILED:-}" ]]; then
+    printf "%s\n" "$MOCK_SYSTEMD_USER_FAILED"
+  fi
+elif [[ -n "${MOCK_SYSTEMD_FAILED:-}" ]]; then
+  printf "%s\n" "$MOCK_SYSTEMD_FAILED"
+fi
 exit 0
 EOF
   chmod +x "$env_dir/bin/systemctl"
@@ -225,6 +236,8 @@ run_in_env() {
     PACMAN_CACHE_DIR="$env_dir/cache" \
     MIRRORLIST_FILE="$env_dir/mirrorlist" \
     MODULES_DIR="$env_dir/modules" \
+    PAC_SCAN_DIR="$env_dir/etc" \
+    SYMLINK_CHECK_DIRS="$env_dir/etc:$env_dir/usr" \
     MOCK_LOG="$env_dir/calls.log" \
     "$@"
 }
@@ -529,7 +542,7 @@ test_health_helpers() {
   rm -rf "$env_dir/modules/6.12.1-arch1-1"
 
   # shellcheck disable=SC2016
-  out=$(run_in_env "$env_dir" env MOCK_INSTALLED_KERNELS="linux linux515" MOCK_AVAILABLE_KERNELS="linux" bash -c '
+  out=$(run_in_env "$env_dir" env MOCK_INSTALLED_KERNELS="linux linux-tkg linux515" MOCK_AVAILABLE_KERNELS="linux" bash -c '
     source "$KEYSTONE_LIB_DIR/common.sh"
     source "$KEYSTONE_LIB_DIR/config.sh"
     source "$KEYSTONE_LIB_DIR/preflight.sh"
@@ -542,7 +555,255 @@ test_health_helpers() {
 
   assert_contains "$out" "Last full system update detected on: 2026-11-25" "last_update parses ALPM full upgrade timestamp"
   assert_contains "$out" "linux515" "check_kernels detects EOL kernel via pacman -Slq"
+  assert_contains "$out" "Installed custom/AUR kernel(s)" "check_kernels treats AUR kernel as custom info"
   assert_contains "$out" "REBOOT=true" "check_kernels sets REBOOT_REQUIRED when modules dir is missing"
+
+  # Custom/AUR kernel alone should not emit EOL warning
+  # shellcheck disable=SC2016
+  out=$(run_in_env "$env_dir" env MOCK_INSTALLED_KERNELS="linux linux-tkg" MOCK_AVAILABLE_KERNELS="linux" bash -c '
+    source "$KEYSTONE_LIB_DIR/common.sh"
+    source "$KEYSTONE_LIB_DIR/config.sh"
+    source "$KEYSTONE_LIB_DIR/maintenance.sh"
+    init_defaults
+    check_kernels
+  ' 2>&1)
+  assert_not_contains "$out" "EOL or no longer in repositories" "custom/AUR kernel does not trigger false EOL warning"
+  assert_contains "$out" "All repository kernels are supported." "repository kernels pass when only custom kernel is absent from sync repo"
+}
+
+# 14. CLI negation flags & --opt=value syntax
+test_cli_overrides() {
+  local env_dir rc out calls
+  env_dir=$(setup_env "cli_overrides")
+  cat >"$env_dir/home/.config/keystone.conf" <<EOF
+INTERACTIVE=true
+DRY_RUN=true
+UPDATE_MIRRORS=true
+REMOVE_ORPHANS=true
+EOF
+
+  rc=0
+  out=$(run_in_env "$env_dir" env MOCK_ORPHANS="orphan-x" "$KEYSTONE_BIN" \
+    --no-interactive --no-dry-run --no-update-mirrors --no-remove-orphans \
+    --country=DE --logfile="$env_dir/custom-eq.log" 2>&1) || rc=$?
+  assert_eq "$rc" "0" "--no-* overrides allow normal run from config"
+  assert_not_contains "$out" "Running in interactive mode." "--no-interactive overrides INTERACTIVE=true"
+  assert_not_contains "$out" "Dry-run mode enabled" "--no-dry-run overrides DRY_RUN=true"
+  calls=$(cat "$env_dir/calls.log")
+  assert_not_contains "$calls" "pacman -Rns" "--no-remove-orphans overrides REMOVE_ORPHANS=true"
+  if [[ -f "$env_dir/custom-eq.log" ]]; then
+    pass "--logfile=PATH writes to custom path"
+  else
+    fail "--logfile=PATH did not create log file"
+  fi
+
+  # Verify --country=DE parsed into REFLECTOR_COUNTRY
+  # shellcheck disable=SC2016
+  out=$(run_in_env "$env_dir" bash -c '
+    source "$KEYSTONE_LIB_DIR/common.sh"
+    source "$KEYSTONE_LIB_DIR/config.sh"
+    init_defaults
+    CLI_REFLECTOR_COUNTRY=""
+    set -- --country=DE
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --country=*) CLI_REFLECTOR_COUNTRY="${1#*=}"; shift ;;
+      esac
+    done
+    load_all_configs >/dev/null
+    printf "%s\n" "$REFLECTOR_COUNTRY"
+  ')
+  assert_eq "$out" "DE" "--country=DE overrides config"
+
+  rc=0
+  run_in_env "$env_dir" "$KEYSTONE_BIN" --country= >/dev/null 2>&1 || rc=$?
+  assert_eq "$rc" "2" "empty --country= exits 2"
+
+  rc=0
+  run_in_env "$env_dir" "$KEYSTONE_BIN" --logfile= >/dev/null 2>&1 || rc=$?
+  assert_eq "$rc" "2" "empty --logfile= exits 2"
+}
+
+# 15. Inline comments in config parser
+test_config_inline_comments() {
+  local env_dir result
+  env_dir=$(setup_env "config_comments")
+  cat >"$env_dir/home/.config/keystone.conf" <<EOF
+CACHE_VER=3 # keep three
+LOG_FILE="~/my # log.txt" # trailing comment
+AUR_HELPERS=(paru yay) # preferred
+JOURNAL_SIZE="" # disable
+REFLECTOR_COUNTRY=US#1 # preserved without leading space
+EOF
+
+  # shellcheck disable=SC2016
+  result=$(run_in_env "$env_dir" bash -c '
+    source "$KEYSTONE_LIB_DIR/common.sh"
+    source "$KEYSTONE_LIB_DIR/config.sh"
+    init_defaults
+    load_all_configs >/dev/null
+    printf "CACHE=%s|LOG=%s|AUR=%s|J=%s|C=%s\n" \
+      "$CACHE_VER" "$LOG_FILE" "${AUR_HELPERS[*]}" "$JOURNAL_SIZE" "$REFLECTOR_COUNTRY"
+  ')
+  assert_contains "$result" "CACHE=3" "inline comment stripped from CACHE_VER"
+  assert_contains "$result" "LOG=$env_dir/home/my # log.txt" "quoted # preserved while trailing comment stripped"
+  assert_contains "$result" "AUR=paru yay" "inline comment stripped from AUR_HELPERS"
+  assert_contains "$result" "J=|" "empty quoted JOURNAL_SIZE with inline comment stays empty"
+  assert_contains "$result" "C=US#1" "unspaced # preserved in value"
+}
+
+# 16. sudo_alive / kill_sudo cleans up child sleep process
+test_sudo_alive_cleanup() {
+  local env_dir child_pid
+  env_dir=$(setup_env "sudo_cleanup")
+  child_pid=$(bash -c '
+    source "'"$ROOT_DIR"'/lib/common.sh"
+    sudo() { return 0; }
+    sudo_alive
+    sleep 0.2
+    child=$(pgrep -P "$SUDO_LOOP_PID" 2>/dev/null | head -n 1 || true)
+    kill_sudo
+    sleep 0.1
+    printf "%s\n" "$child"
+  ')
+  if [[ -n "$child_pid" ]]; then
+    if ! kill -0 "$child_pid" 2>/dev/null; then
+      pass "kill_sudo terminates child sleep process ($child_pid)"
+    else
+      kill "$child_pid" 2>/dev/null || true
+      fail "kill_sudo left child sleep process ($child_pid) running"
+    fi
+  else
+    pass "kill_sudo left no lingering child process"
+  fi
+}
+
+# 17. update_mirrors (reflector success, reflector failure rollback, pacman-mirrors)
+test_update_mirrors() {
+  local env_dir rc calls mirror_content
+
+  # reflector success
+  env_dir=$(setup_env "mirrors_reflector_ok")
+  cat >"$env_dir/bin/reflector" <<'EOF'
+#!/usr/bin/env bash
+printf "reflector %s\n" "$*" >>"${MOCK_LOG:?}"
+exit 0
+EOF
+  chmod +x "$env_dir/bin/reflector"
+  rc=0
+  run_in_env "$env_dir" "$KEYSTONE_BIN" -m -c US >/dev/null 2>&1 || rc=$?
+  assert_eq "$rc" "0" "update_mirrors with reflector exits 0"
+  calls=$(cat "$env_dir/calls.log")
+  assert_contains "$calls" "reflector --country US --latest 10 --sort rate --save $env_dir/mirrorlist --protocol https" "reflector invoked with expected args"
+
+  # reflector failure restores backup
+  env_dir=$(setup_env "mirrors_reflector_fail")
+  printf "Server = https://original.example.org/\$repo/os/\$arch\n" >"$env_dir/mirrorlist"
+  cat >"$env_dir/bin/reflector" <<'EOF'
+#!/usr/bin/env bash
+printf "reflector %s\n" "$*" >>"${MOCK_LOG:?}"
+printf "corrupted\n" >"${MIRRORLIST_FILE:?}"
+exit 1
+EOF
+  chmod +x "$env_dir/bin/reflector"
+  rc=0
+  run_in_env "$env_dir" "$KEYSTONE_BIN" -m >/dev/null 2>&1 || rc=$?
+  assert_eq "$rc" "1" "failed reflector exits 1"
+  mirror_content=$(cat "$env_dir/mirrorlist")
+  assert_contains "$mirror_content" "original.example.org" "failed reflector restores backup mirrorlist"
+
+  # pacman-mirrors
+  env_dir=$(setup_env "mirrors_pacman_mirrors")
+  cat >"$env_dir/bin/pacman-mirrors" <<'EOF'
+#!/usr/bin/env bash
+printf "pacman-mirrors %s\n" "$*" >>"${MOCK_LOG:?}"
+exit 0
+EOF
+  chmod +x "$env_dir/bin/pacman-mirrors"
+  rc=0
+  run_in_env "$env_dir" "$KEYSTONE_BIN" -m >/dev/null 2>&1 || rc=$?
+  assert_eq "$rc" "0" "update_mirrors with pacman-mirrors exits 0"
+  calls=$(cat "$env_dir/calls.log")
+  assert_contains "$calls" "pacman-mirrors --fasttrack 3" "pacman-mirrors invoked with --fasttrack 3"
+}
+
+# 18. clean_partial, handle_pac_files, check_broken_symlinks, check_systemd_failed
+test_maintenance_extras() {
+  local env_dir out calls
+
+  # clean_partial removes .part and preserves regular packages
+  env_dir=$(setup_env "clean_partial")
+  touch "$env_dir/cache/foo.pkg.tar.zst.part" "$env_dir/cache/bar.pkg.tar.zst"
+  run_in_env "$env_dir" "$KEYSTONE_BIN" >/dev/null 2>&1
+  if [[ ! -e "$env_dir/cache/foo.pkg.tar.zst.part" && -e "$env_dir/cache/bar.pkg.tar.zst" ]]; then
+    pass "clean_partial removes .part files and keeps completed packages"
+  else
+    fail "clean_partial did not clean expected files"
+  fi
+
+  # handle_pac_files with pacdiff (non-interactive vs interactive) and fallback without pacdiff
+  env_dir=$(setup_env "pac_files")
+  out=$(run_in_env "$env_dir" env MOCK_PACFILES="/etc/mkinitcpio.conf.pacnew" "$KEYSTONE_BIN" 2>&1)
+  assert_contains "$out" "/etc/mkinitcpio.conf.pacnew" "handle_pac_files lists pacnew files in non-interactive mode"
+  calls=$(cat "$env_dir/calls.log")
+  assert_not_contains "$calls" "sudo -- pacdiff" "handle_pac_files does not launch pacdiff in non-interactive mode"
+
+  # shellcheck disable=SC2016
+  run_in_env "$env_dir" env MOCK_PACFILES="/etc/mkinitcpio.conf.pacnew" bash -c '
+    source "$KEYSTONE_LIB_DIR/common.sh"
+    source "$KEYSTONE_LIB_DIR/config.sh"
+    source "$KEYSTONE_LIB_DIR/maintenance.sh"
+    init_defaults
+    INTERACTIVE="true"
+    handle_pac_files
+  ' >/dev/null 2>&1
+  calls=$(cat "$env_dir/calls.log")
+  assert_contains "$calls" "sudo -- pacdiff" "handle_pac_files launches pacdiff in interactive mode"
+
+  rm -f "$env_dir/bin/pacdiff"
+  touch "$env_dir/etc/test.pacnew"
+  out=$(run_in_env "$env_dir" "$KEYSTONE_BIN" 2>&1)
+  assert_contains "$out" "$env_dir/etc/test.pacnew" "handle_pac_files fallback scans PAC_SCAN_DIR when pacdiff missing"
+
+  # check_broken_symlinks
+  env_dir=$(setup_env "broken_symlinks")
+  ln -s "$env_dir/usr/nonexistent-target" "$env_dir/usr/broken-link"
+  out=$(run_in_env "$env_dir" "$KEYSTONE_BIN" 2>&1)
+  assert_contains "$out" "$env_dir/usr/broken-link" "check_broken_symlinks detects broken link in SYMLINK_CHECK_DIRS"
+
+  # check_systemd_failed (system + user)
+  env_dir=$(setup_env "systemd_failed")
+  out=$(run_in_env "$env_dir" env MOCK_SYSTEMD_FAILED="sys-foo.service loaded failed" MOCK_SYSTEMD_USER_FAILED="user-bar.service loaded failed" "$KEYSTONE_BIN" 2>&1)
+  assert_contains "$out" "sys-foo.service" "check_systemd_failed reports failed system unit"
+  assert_contains "$out" "user-bar.service" "check_systemd_failed reports failed user unit"
+}
+
+# 19. pamac AUR helper and interactive (-i) flows
+test_pamac_and_interactive() {
+  local env_dir calls
+
+  env_dir=$(setup_env "aur_pamac")
+  cat >"$env_dir/bin/pamac" <<'EOF'
+#!/usr/bin/env bash
+printf "pamac %s\n" "$*" >>"${MOCK_LOG:?}"
+EOF
+  chmod +x "$env_dir/bin/pamac"
+  run_in_env "$env_dir" "$KEYSTONE_BIN" >/dev/null 2>&1
+  calls=$(cat "$env_dir/calls.log")
+  assert_contains "$calls" "pamac upgrade --aur --no-confirm" "pamac invoked with upgrade --aur --no-confirm"
+
+  # Interactive update_system omits --noconfirm; remove_orphans respects y/n
+  env_dir=$(setup_env "interactive_flows")
+  printf "y\n" | run_in_env "$env_dir" env MOCK_ORPHANS="orphan-1" "$KEYSTONE_BIN" -i >/dev/null 2>&1
+  calls=$(cat "$env_dir/calls.log")
+  assert_contains "$calls" "sudo -- pacman -Syu" "interactive update_system runs pacman -Syu"
+  assert_not_contains "$calls" "pacman -Syu --noconfirm" "interactive update_system omits --noconfirm"
+  assert_contains "$calls" "sudo -- pacman -Rns -- orphan-1" "interactive remove_orphans removes on y without --noconfirm"
+
+  env_dir=$(setup_env "interactive_orphans_no")
+  printf "n\n" | run_in_env "$env_dir" env MOCK_ORPHANS="orphan-1" "$KEYSTONE_BIN" -i >/dev/null 2>&1
+  calls=$(cat "$env_dir/calls.log")
+  assert_not_contains "$calls" "pacman -Rns" "interactive remove_orphans skips removal on n"
 }
 
 main() {
@@ -560,6 +821,12 @@ main() {
   test_orphans
   test_journal
   test_health_helpers
+  test_cli_overrides
+  test_config_inline_comments
+  test_sudo_alive_cleanup
+  test_update_mirrors
+  test_maintenance_extras
+  test_pamac_and_interactive
 
   printf "\nResults: %d passed, %d failed.\n" "$PASSED" "$FAILED"
   if [[ "$FAILED" -ne 0 ]]; then
