@@ -43,6 +43,12 @@ Options:
   -n, --dry-run         Show what would be done without making changes.
   -m, --update-mirrors  Refresh the pacman mirrorlist before running updates.
   -r, --remove-orphans  Remove orphan packages in non-interactive mode.
+      --no-interactive  Disable interactive prompts (override config).
+      --no-dry-run      Disable dry-run mode (override config).
+      --no-update-mirrors
+                        Skip mirror refresh (override config).
+      --no-remove-orphans
+                        Skip automatic orphan removal (override config).
   -v, --version         Show version and exit.
   -h, --help            Show this help message and exit.
 
@@ -61,12 +67,24 @@ parse_args() {
         CLI_INTERACTIVE="true"
         shift
         ;;
+      --no-interactive)
+        CLI_INTERACTIVE="false"
+        shift
+        ;;
       -m|--update-mirrors)
         CLI_UPDATE_MIRRORS="true"
         shift
         ;;
+      --no-update-mirrors)
+        CLI_UPDATE_MIRRORS="false"
+        shift
+        ;;
       -r|--remove-orphans)
         CLI_REMOVE_ORPHANS="true"
+        shift
+        ;;
+      --no-remove-orphans)
+        CLI_REMOVE_ORPHANS="false"
         shift
         ;;
       -c|--country)
@@ -77,6 +95,15 @@ parse_args() {
         CLI_REFLECTOR_COUNTRY="$2"
         shift 2
         ;;
+      --country=*)
+        local country_val="${1#*=}"
+        if [[ -z "$country_val" || "$country_val" =~ ^- ]]; then
+          printf "✖ --country option requires a country code.\n" >&2
+          exit 2
+        fi
+        CLI_REFLECTOR_COUNTRY="$country_val"
+        shift
+        ;;
       -l|--logfile)
         if [[ -z "${2-}" || "${2-}" =~ ^- ]]; then
           printf "✖ --logfile option requires a file path.\n" >&2
@@ -85,8 +112,21 @@ parse_args() {
         CLI_LOG_FILE="$2"
         shift 2
         ;;
+      --logfile=*)
+        local logfile_val="${1#*=}"
+        if [[ -z "$logfile_val" || "$logfile_val" =~ ^- ]]; then
+          printf "✖ --logfile option requires a file path.\n" >&2
+          exit 2
+        fi
+        CLI_LOG_FILE="$logfile_val"
+        shift
+        ;;
       -n|--dry-run)
         CLI_DRY_RUN="true"
+        shift
+        ;;
+      --no-dry-run)
+        CLI_DRY_RUN="false"
         shift
         ;;
       -v|--version)

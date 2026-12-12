@@ -50,6 +50,10 @@ Usage: keystone [options]
   -n, --dry-run         Preview without sudo, disk writes, or changes
   -m, --update-mirrors  Refresh pacman mirrors before updating
   -r, --remove-orphans  Remove orphan packages in non-interactive mode
+  --no-interactive      Override config to disable interactive mode
+  --no-dry-run          Override config to disable dry-run mode
+  --no-update-mirrors   Override config to skip mirror refresh
+  --no-remove-orphans   Override config to skip automatic orphan removal
   -v, --version         Show version and exit
   -h, --help            Show help and exit
 ```
