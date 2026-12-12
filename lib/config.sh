@@ -12,6 +12,8 @@ init_defaults() {
   PACMAN_CACHE_DIR="${PACMAN_CACHE_DIR:-/var/cache/pacman/pkg}"
   MIRRORLIST_FILE="${MIRRORLIST_FILE:-/etc/pacman.d/mirrorlist}"
   MODULES_DIR="${MODULES_DIR:-/usr/lib/modules}"
+  PAC_SCAN_DIR="${PAC_SCAN_DIR:-/etc}"
+  SYMLINK_CHECK_DIRS="${SYMLINK_CHECK_DIRS:-/etc:/usr}"
 
   # Configurable defaults
   LOG_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/keystone/keystone-$(date +%F).log"
@@ -38,6 +40,42 @@ trim_whitespace() {
   val="${val#"${val%%[![:space:]]*}"}"
   val="${val%"${val##*[![:space:]]}"}"
   printf "%s" "$val"
+}
+
+strip_inline_comment() {
+  local val="$1"
+  local i=0
+  local len=${#val}
+  local in_single="false"
+  local in_double="false"
+  local ch=""
+  local prev=""
+
+  while (( i < len )); do
+    ch="${val:i:1}"
+    if [[ "$ch" == "'" && "$in_double" == "false" ]]; then
+      if [[ "$in_single" == "true" ]]; then
+        in_single="false"
+      else
+        in_single="true"
+      fi
+    elif [[ "$ch" == '"' && "$in_single" == "false" ]]; then
+      if [[ "$in_double" == "true" ]]; then
+        in_double="false"
+      else
+        in_double="true"
+      fi
+    elif [[ "$ch" == "#" && "$in_single" == "false" && "$in_double" == "false" ]]; then
+      if (( i == 0 )) || [[ "$prev" == " " || "$prev" == $'\t' ]]; then
+        val="${val:0:i}"
+        break
+      fi
+    fi
+    prev="$ch"
+    i=$((i + 1))
+  done
+
+  trim_whitespace "$val"
 }
 
 strip_quotes() {
@@ -126,7 +164,7 @@ load_config_file() {
 
     if [[ "$line" =~ ^[[:space:]]*([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*=[[:space:]]*(.*)$ ]]; then
       key="${BASH_REMATCH[1]}"
-      raw_val="${BASH_REMATCH[2]}"
+      raw_val=$(strip_inline_comment "${BASH_REMATCH[2]}")
       val=$(strip_quotes "$raw_val")
     else
       print_warn "Ignoring malformed line $line_num in $cfg"
