@@ -67,10 +67,18 @@ init_logging() {
 }
 
 sudo_alive() {
-  while true; do
-    sudo -n true
-    sleep 45
-  done >/dev/null 2>&1 &
+  local parent_pid="$$"
+  local sleep_pid=""
+  (
+    trap 'if [[ -n "$sleep_pid" ]]; then kill "$sleep_pid" 2>/dev/null || true; fi; exit 0' TERM INT
+    while kill -0 "$parent_pid" 2>/dev/null; do
+      sudo -n true || exit 0
+      sleep 45 &
+      sleep_pid=$!
+      wait "$sleep_pid" 2>/dev/null || true
+      sleep_pid=""
+    done
+  ) >/dev/null 2>&1 &
   SUDO_LOOP_PID=$!
 }
 
