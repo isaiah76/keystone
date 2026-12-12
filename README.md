@@ -17,7 +17,7 @@ Modular Bash maintenance tool for Arch Linux and Arch-based distributions.
 
 ## Install
 
-Recommended Arch packages (`reflector`, `pacman-contrib`, `lsof`, `curl`; optional AUR helper and `flatpak`):
+Recommended Arch packages:
 
 ```bash
 sudo pacman -S reflector pacman-contrib lsof curl
