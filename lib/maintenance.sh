@@ -90,7 +90,7 @@ handle_pac_files() {
   if ! command -v pacdiff &>/dev/null; then
     print_info "'pacdiff' not found. Install 'pacman-contrib' for interactive merging."
     local pacfiles=""
-    pacfiles=$(find /etc -type f \( -name '*.pacnew' -o -name '*.pacsave' \) 2>/dev/null || true)
+    pacfiles=$(find "$PAC_SCAN_DIR" -type f \( -name '*.pacnew' -o -name '*.pacsave' \) 2>/dev/null || true)
     if [[ -n "$pacfiles" ]]; then
       print_warn "Found .pacnew/.pacsave files. Please review them manually:"
       local line
@@ -98,7 +98,7 @@ handle_pac_files() {
         print_info "  $line"
       done <<< "$pacfiles"
     else
-      print_success "No .pacnew/.pacsave files found in /etc."
+      print_success "No .pacnew/.pacsave files found in $PAC_SCAN_DIR."
     fi
     return 0
   fi
@@ -145,8 +145,23 @@ check_db_consistency() {
 
 check_broken_symlinks() {
   print_step "Checking for broken symbolic links..."
+  local raw_dirs=()
+  local scan_dirs=()
+  local dir
+  IFS=':' read -r -a raw_dirs <<< "$SYMLINK_CHECK_DIRS"
+  for dir in "${raw_dirs[@]}"; do
+    if [[ -n "$dir" ]]; then
+      scan_dirs+=("$dir")
+    fi
+  done
+
+  if [[ ${#scan_dirs[@]} -eq 0 ]]; then
+    print_success "No broken symbolic links found."
+    return 0
+  fi
+
   local broken_links=()
-  mapfile -t broken_links < <(find /etc /usr -xtype l 2>/dev/null || true)
+  mapfile -t broken_links < <(find "${scan_dirs[@]}" -xtype l 2>/dev/null || true)
 
   if [[ ${#broken_links[@]} -eq 0 ]]; then
     print_success "No broken symbolic links found."
@@ -171,6 +186,7 @@ check_kernels() {
   fi
 
   local kernel_regex='^linux(-lts|-zen|-hardened|-rt|-rt-lts|-cachyos|-xanmod|-tkg|-g14|-surface)?$|^linux[0-9]+$'
+  local repo_kernel_regex='^linux(-lts|-zen|-hardened|-rt|-rt-lts)?$|^linux[0-9]+$'
   local installed_kernels=()
   mapfile -t installed_kernels < <(pacman -Qq 2>/dev/null | grep -E "$kernel_regex" || true)
 
@@ -188,8 +204,18 @@ check_kernels() {
   local available_kernels=()
   mapfile -t available_kernels < <(pacman -Slq 2>/dev/null | grep -E "$kernel_regex" || true)
 
+  local missing_kernels=()
+  mapfile -t missing_kernels < <(comm -23 <(printf "%s\n" "${installed_kernels[@]}" | sort -u) <(printf "%s\n" "${available_kernels[@]}" | sort -u) || true)
+
   local eol_kernels=()
-  mapfile -t eol_kernels < <(comm -23 <(printf "%s\n" "${installed_kernels[@]}" | sort -u) <(printf "%s\n" "${available_kernels[@]}" | sort -u) || true)
+  local custom_kernels=()
+  for k in "${missing_kernels[@]}"; do
+    if [[ "$k" =~ $repo_kernel_regex ]]; then
+      eol_kernels+=("$k")
+    else
+      custom_kernels+=("$k")
+    fi
+  done
 
   if [[ ${#eol_kernels[@]} -gt 0 ]]; then
     print_warn "Installed kernel(s) are EOL or no longer in repositories:"
@@ -197,8 +223,21 @@ check_kernels() {
       print_info "  $k"
     done
     print_info "Consider switching to a supported kernel and removing EOL packages."
-  else
-    print_success "All installed kernels are supported."
+  fi
+
+  if [[ ${#custom_kernels[@]} -gt 0 ]]; then
+    print_info "Installed custom/AUR kernel(s) not in sync repositories (EOL status not verified):"
+    for k in "${custom_kernels[@]}"; do
+      print_info "  $k"
+    done
+  fi
+
+  if [[ ${#eol_kernels[@]} -eq 0 ]]; then
+    if [[ ${#custom_kernels[@]} -eq 0 ]]; then
+      print_success "All installed kernels are supported."
+    else
+      print_success "All repository kernels are supported."
+    fi
   fi
 }
 
@@ -210,14 +249,27 @@ check_systemd_failed() {
   fi
 
   local failed_units=""
+  local failed_user_units=""
   failed_units=$(systemctl list-units --failed --no-legend --no-pager 2>/dev/null || true)
-  if [[ -z "$failed_units" ]]; then
+  failed_user_units=$(systemctl --user list-units --failed --no-legend --no-pager 2>/dev/null || true)
+
+  if [[ -z "$failed_units" && -z "$failed_user_units" ]]; then
     print_success "No failed systemd units."
-  else
+    return 0
+  fi
+
+  local line
+  if [[ -n "$failed_units" ]]; then
     print_warn "Found failed systemd unit(s):"
-    local line
     while IFS= read -r line; do
       print_info "  $line"
     done <<< "$failed_units"
+  fi
+
+  if [[ -n "$failed_user_units" ]]; then
+    print_warn "Found failed systemd user unit(s):"
+    while IFS= read -r line; do
+      print_info "  $line"
+    done <<< "$failed_user_units"
   fi
 }
