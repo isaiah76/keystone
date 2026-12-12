@@ -70,7 +70,7 @@ sudo_alive() {
   local parent_pid="$$"
   local sleep_pid=""
   (
-    trap 'if [[ -n "$sleep_pid" ]]; then kill "$sleep_pid" 2>/dev/null || true; fi; exit 0' TERM INT
+    trap 'if [[ -n "$sleep_pid" ]]; then kill "$sleep_pid" 2>/dev/null || true; wait "$sleep_pid" 2>/dev/null || true; fi; exit 0' TERM INT
     while kill -0 "$parent_pid" 2>/dev/null; do
       sudo -n true || exit 0
       sleep 45 &
