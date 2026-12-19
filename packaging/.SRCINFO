@@ -2,7 +2,7 @@ pkgbase = keystone
 	pkgdesc = Modular Arch Linux system update, cleanup, and health check tool
 	pkgver = 1.1.0
 	pkgrel = 1
-	url = https://github.com/isaiah76/keystone
+	url = https://github.com/iceyio/keystone
 	arch = any
 	license = GPL-3.0-or-later
 	checkdepends = bash
@@ -19,7 +19,7 @@ pkgbase = keystone
 	optdepends = flatpak: Flatpak package updates and cleanup
 	optdepends = paru: AUR helper support
 	optdepends = yay: AUR helper support
-	source = keystone-v1.1.0.tar.gz::https://github.com/isaiah76/keystone/releases/download/v1.1.0/keystone-v1.1.0.tar.gz
+	source = keystone-v1.1.0.tar.gz::https://github.com/iceyio/keystone/releases/download/v1.1.0/keystone-v1.1.0.tar.gz
 	sha256sums = SKIP
 
 pkgname = keystone

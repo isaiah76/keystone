@@ -4,8 +4,8 @@
 
 Modular Bash maintenance tool for Arch Linux and Arch-based distributions.
 
-[![CI](https://github.com/isaiah76/keystone/actions/workflows/ci.yml/badge.svg)](https://github.com/isaiah76/keystone/actions/workflows/ci.yml)
-[![Latest Release](https://img.shields.io/github/v/release/isaiah76/keystone)](https://github.com/isaiah76/keystone/releases)
+[![CI](https://github.com/iceyio/keystone/actions/workflows/ci.yml/badge.svg)](https://github.com/iceyio/keystone/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/iceyio/keystone)](https://github.com/iceyio/keystone/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 [![Platform: Arch Linux](https://img.shields.io/badge/platform-Arch%20Linux-1793D1)](https://archlinux.org)
 
@@ -26,7 +26,7 @@ sudo pacman -S reflector pacman-contrib lsof curl
 Install from source:
 
 ```bash
-git clone https://github.com/isaiah76/keystone.git
+git clone https://github.com/iceyio/keystone.git
 cd keystone
 sudo make install PREFIX=/usr
 ```
